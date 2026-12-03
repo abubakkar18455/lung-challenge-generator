@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lung Challenge Video Studio — AI Voice & Custom Lungs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .canvas-container {
+      aspect-ratio: 9 / 16;
+      max-height: calc(100vh - 110px);
+    }
+    @media (max-width: 1024px) {
+      .canvas-container {
+        max-height: 72vh;
+      }
+    }
+    .drag-over {
+      border-color: #fbbf24 !important;
+      background-color: rgba(251, 191, 36, 0.12) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Top Navigation Bar -->
+  <header id="app-header" class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-amber-500/20">
+        🫁
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-2">
+          Lung Challenge Studio
+          <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Pro 9:16</span>
+        </h1>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Mind-Relaxation Audio • Live Preview • Custom Lungs & Backgrounds</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="randomize-all-btn" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-500/20 to-pink-500/20 hover:from-purple-500/30 hover:to-pink-500/30 text-amber-300 text-xs font-bold border border-amber-500/40 taransition flex items-center gap-1.5 shadow-sm">
+        <span>🎲</span> New Video Style
+      </button>
+      <button id="toggle-focus-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+        <span>🎥</span> Hide UI
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Left Control Panel -->
+    <aside id="control-panel" class="w-full lg:w-[460px] xl:w-[500px] border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-900/60 p-4 sm:p-5 overflow-y-auto lg:h-[calc(100vh-57px)] space-y-4">
+
+      <!-- SECTION 1: Script, Pauses & One-Click Voice -->
+      <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>🎙️</span> 1. Script & AI Voice
+          </h2>
+          <button id="generate-new-script-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition">
+            ✨ New Script
+          </button>
+        </div>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Use <code class="text-amber-300 bg-slate-950 px-1 py-0.5 rounded">[pause 5s]</code> for silent breath-hold gaps. Click a voice tool below to auto-copy the script and open it directly:
+        </p>
+
+        <textarea id="script-input" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:border-amber-400 transition resize-y" placeholder="Enter your challenge script here..."></textarea>
+
+        <!-- One-Click Voice Studio Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="open-aistudio-btn" type="button" class="px-2.5 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>🤖</span> Copy & Open AI Studio
+          </button>
+          <button id="open-speechma-btn" type="button" class="px-2.5 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 text-fuchsia-300 border border-fuchsia-500/40 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>🗣️</span> Copy & Open Speechma
+          </button>
+        </div>
+
+        <!-- Drag & Drop Audio Upload Zone -->
+        <div id="audio-drop-zone" class="bg-slate-950/90 border-2 border-dashed border-slate-700 rounded-xl p-3 transition flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white truncate">Drop AI Voice Audio Here (MP3 / WAV)</p>
+              <p id="audio-status-text" class="text-[11px] text-slate-400 truncate">No audio uploaded (Built-in TTS + Calm Music ready)</p>
+            </div>
+            <label class="cursor-pointer shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition shadow">
+              Browse Audio
+              <input id="audio-upload" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+          <div id="audio-clear-row" class="hidden flex items-center justify-between pt-1 border-t border-slate-800 text-[11px]">
+            <span class="text-emerald-400 font-medium">✓ Audio synced to video duration</span>
+            <button id="clear-audio-btn" type="button" class="text-rose-400 hover:text-rose-300 underline">Remove Audio</button>
+          </div>
+        </div>
+
+        <!-- Built-in Mind-Relaxation Ambient Music Controls -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-emerald-300">
+              <input id="calm-music-toggle" type="checkbox" checked class="accent-emerald-500 w-3.5 h-3.5 rounded" />
+              <span>🎹 The Long Exhale (Auto Piano & Pad)</span>
+            </label>
+            <span id="calm-vol-label" class="text-[11px] font-mono text-slate-400">40%</span>
+          </div>
+          <input id="calm-music-volume" type="range" min="0" max="100" value="40" class="w-full accent-emerald-500 cursor-pointer h-1.5" />
+
+          <!-- Optional Custom Background Music Upload -->
+          <div class="flex items-center justify-between pt-1.5 border-t border-slate-800/80 text-[11px] gap-2">
+            <span id="bg-music-status-lbl" class="text-slate-400 truncate">Default: The Long Exhale (Auto)</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-emerald-300 px-2 py-0.5 rounded border border-slate-700 transition">
+                🎵 Custom MP3
+                <input id="custom-bg-music-input" type="file" accept="audio/*" class="hidden" />
+              </label>
+              <button id="clear-bg-music-btn" type="button" onclick="clearCustomBgMusic()" class="hidden text-rose-400 hover:text-rose-300 px-1" title="Use Default Music">✕</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-[11px]">
+            <span class="text-slate-400">Included automatically in every video</span>
+            <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+              <span>Fallback TTS Voice</span>
+              <input id="tts-toggle" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 rounded" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: Video Duration, Timer & Captions Toggles -->
+      <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>⏱️</span> 2. Video Duration, Timer & Captions
+          </h2>
+          <span id="duration-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">Custom Fixed</span>
+        </div>
+
+        <!-- Custom Video Duration Input & Quick Presets -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="custom-duration-input" class="text-xs font-semibold text-slate-200">Video Length (Seconds):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="custom-duration-input" type="number" min="15" max="180" value="60" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-amber-300 text-center focus:outline-none focus:border-amber-400" />
+              <span class="text-[11px] text-slate-400">sec</span>
+            </div>
+          </div>
+
+          <input id="custom-duration-slider" type="range" min="15" max="180" value="60" class="w-full accent-amber-400 cursor-pointer h-1.5" />
+
+          <!-- Quick Duration Presets + Sync Audio Option -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setCustomDuration(30)" class="dur-preset-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] font-mono text-slate-300 border border-slate-700 transition">30s</button>
+              <button type="button" onclick="setCustomDuration(45)" class="dur-preset-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] font-mono text-slate-300 border border-slate-700 transition">45s</button>
+              <button type="button" onclick="setCustomDuration(60)" class="dur-preset-btn px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-mono border border-amber-400/50 transition">60s</button>
+              <button type="button" onclick="setCustomDuration(90)" class="dur-preset-btn px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] font-mono text-slate-300 border border-slate-700 transition">90s</button>
+            </div>
+
+            <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-300">
+              <input id="sync-audio-duration-toggle" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5 rounded" />
+              <span>Sync with Audio</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Show/Hide Captions & Top Timer Checkboxes -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2.5 flex items-center justify-between cursor-pointer transition">
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <span>💬</span> Show Captions
+            </span>
+            <input id="show-captions-toggle" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded cursor-pointer" />
+          </label>
+
+          <label class="bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2.5 flex items-center justify-between cursor-pointer transition">
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <span>⏲️</span> Show Timer
+            </span>
+            <input id="show-timer-toggle" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded cursor-pointer" />
+          </label>
+        </div>
+      </section>
+
+      <!-- SECTION 3: Animated Background, Custom BG Upload, Colors & Grid Lines -->
+      <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>✨</span> 3. Background & Grid Lines
+          </h2>
+          <span class="text-[11px] text-slate-400">Live Preview Highlight</span>
+        </div>
+
+        <!-- Custom Background Image/Video Uploader -->
+        <div class="bg-slate-950/90 border border-dashed border-amber-400/50 rounded-xl p-2.5 flex items-center justify-between gap-2 text-[11px]">
+          <div class="min-w-0">
+            <p class="font-semibold text-white">Custom Background (Image / Video)</p>
+            <p id="custom-bg-lbl" class="text-[10px] text-slate-400 truncate">Using animated theme background</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg transition">
+              🖼️ Upload BG
+              <input id="custom-bg-input" type="file" accept="image/*,video/*" class="hidden" />
+            </label>
+            <button id="clear-custom-bg-btn" type="button" onclick="clearCustomBackground()" class="hidden text-rose-400 hover:text-rose-300 bg-slate-900 px-2 py-1.5 rounded-lg border border-slate-700" title="Remove Custom Background">✕</button>
+          </div>
+        </div>
+
+        <!-- Background Animation Style Dropdown -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Background Animation Style (Changes per video)</label>
+          <select id="bg-anim-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+            <option value="bubbles">🫧 Floating Breath Bubbles (Calm)</option>
+            <option value="waves">🌊 Flowing Air Wave Ripples</option>
+            <option value="sparkles">✨ Drifting Golden Sparkles</option>
+            <option value="aurora">🌌 Soft Breathing Aurora Glow</option>
+            <option value="rings">⭕ Concentric Expanding Rings</option>
+          </select>
+        </div>
+
+        <!-- Quick Theme Presets -->
+        <div class="grid grid-cols-5 gap-1.5">
+          <button type="button" onclick="applyTheme('amber')" class="group flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-700/70 transition">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-amber-300 to-orange-500 border border-white/40"></span>
+            <span class="text-[10px] text-slate-300">Amber</span>
+          </button>
+          <button type="button" onclick="applyTheme('ocean')" class="group flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-700/70 transition">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-cyan-400 to-blue-700 border border-white/40"></span>
+            <span class="text-[10px] text-slate-300">Ocean</span>
+          </button>
+          <button type="button" onclick="applyTheme('emerald')" class="group flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-700/70 transition">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-emerald-300 to-teal-700 border border-white/40"></span>
+            <span class="text-[10px] text-slate-300">Mint</span>
+          </button>
+          <button type="button" onclick="applyTheme('neon')" class="group flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-700/70 transition">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-fuchsia-500 to-indigo-900 border border-white/40"></span>
+            <span class="text-[10px] text-slate-300">Neon</span>
+          </button>
+          <button type="button" onclick="applyTheme('sunset')" class="group flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-700/70 transition">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-rose-400 to-purple-800 border border-white/40"></span>
+            <span class="text-[10px] text-slate-300">Sunset</span>
+          </button>
+        </div>
+
+        <!-- Background & Grid Color Pickers -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[10px] text-slate-300">BG Top</span>
+            <input id="bg-color-1" type="color" value="#FBB034" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[10px] text-slate-300">BG Bottom</span>
+            <input id="bg-color-2" type="color" value="#F39C12" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[10px] text-slate-300">Grid Line</span>
+            <input id="grid-color" type="color" value="#FFFFFF" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+        </div>
+
+        <!-- Grid Line Thickness & Opacity -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>Grid Thickness</span>
+              <span id="grid-width-val">3px</span>
+            </div>
+            <input id="grid-width" type="range" min="0" max="8" value="3" class="w-full accent-amber-400 cursor-pointer h-1.5" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+              <span>Grid Opacity</span>
+              <span id="grid-opacity-val">35%</span>
+            </div>
+            <input id="grid-opacity" type="range" min="0" max="100" value="35" class="w-full accent-amber-400 cursor-pointer h-1.5" />
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: Track Line, Circle Structure & Lungs Design -->
+      <section class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>🫁</span> 4. Line, Circle Structure & Lungs
+          </h2>
+          <span class="text-[11px] text-slate-400">Live Highlight</span>
+        </div>
+
+        <!-- Track Line & Circle Colors -->
+        <div class="grid grid-cols-2 gap-2">
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[11px] text-slate-300">Ladder Bar</span>
+            <input id="track-bar-color" type="color" value="#FFFFFF" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[11px] text-slate-300">Line Outline</span>
+            <input id="track-outline-color" type="color" value="#0F172A" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[11px] text-slate-300">Circle Outer</span>
+            <input id="node-outer-color" type="color" value="#FFFFFF" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+          <label class="bg-slate-950 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between cursor-pointer">
+            <span class="text-[11px] text-slate-300">Circle Core</span>
+            <input id="node-inner-color" type="color" value="#0F172A" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0" />
+          </label>
+        </div>
+
+        <!-- Circle Structure / Shape Selector + Custom PNG Upload -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-slate-300">Circle Structure</span>
+            <select id="node-shape-select" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-amber-400">
+              <option value="classic">⚫ Classic Ring</option>
+              <option value="double">🎯 Double Target Ring</option>
+              <option value="neon">💫 Neon Glow Orb</option>
+              <option value="diamond">💠 Diamond Node</option>
+              <option value="star">⭐ Star Badge</option>
+              <option value="custom">🖼️ Custom Circle PNG</option>
+            </select>
+          </div>
+
+          <div id="custom-node-upload-box" class="hidden flex items-center justify-between pt-1.5 border-t border-slate-800/80 text-[11px]">
+            <span id="custom-node-lbl" class="text-slate-400 truncate max-w-[180px]">Upload custom circle icon</span>
+            <label class="cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-2.5 py-1 rounded-lg transition">
+              Upload PNG
+              <input id="custom-node-input" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Lung Character Packs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" onclick="setLungPack('classic')" id="pack-classic" class="pack-btn bg-slate-950/70 hover:bg-slate-950 p-2 rounded-xl text-center border border-slate-800 ring-2 ring-amber-400 transition">
+            <div class="text-lg">🫁</div>
+            <div class="text-[11px] font-semibold text-slate-200 mt-0.5">Classic Cute</div>
+          </button>
+          <button type="button" onclick="setLungPack('neon')" id="pack-neon" class="pack-btn bg-slate-950/70 hover:bg-slate-950 p-2 rounded-xl text-center border border-slate-800 transition">
+            <div class="text-lg">⚡</div>
+            <div class="text-[11px] font-semibold text-slate-200 mt-0.5">Neon Glow</div>
+          </button>
+          <button type="button" onclick="setLungPack('anime')" id="pack-anime" class="pack-btn bg-slate-950/70 hover:bg-slate-950 p-2 rounded-xl text-center border border-slate-800 transition">
+            <div class="text-lg">💎</div>
+            <div class="text-[11px] font-semibold text-slate-200 mt-0.5">3D Glossy</div>
+          </button>
+          <button type="button" onclick="setLungPack('custom')" id="pack-custom" class="pack-btn bg-amber-500/15 hover:bg-amber-500/25 p-2 rounded-xl text-center border border-amber-400/50 transition">
+            <div class="text-lg">🖼️</div>
+            <div class="text-[11px] font-bold text-amber-300 mt-0.5">Custom Lungs</div>
+          </button>
+        </div>
+
+        <!-- Custom Lung Image Uploaders -->
+        <div id="custom-lungs-panel" class="hidden bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+          <p class="text-[11px] text-amber-300 font-medium">Upload transparent PNGs for the 4 lung stages:</p>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer hover:border-amber-400">
+              <span id="lbl-lung-0" class="truncate">1. Struggling (Top)</span>
+              <span class="text-amber-400 font-bold ml-1">+</span>
+              <input type="file" accept="image/*" onchange="uploadCustomLung(0, this)" class="hidden" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer hover:border-amber-400">
+              <span id="lbl-lung-1" class="truncate">2. Realistic</span>
+              <span class="text-amber-400 font-bold ml-1">+</span>
+              <input type="file" accept="image/*" onchange="uploadCustomLung(1, this)" class="hidden" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer hover:border-amber-400">
+              <span id="lbl-lung-2" class="truncate">3. Calm</span>
+              <span class="text-amber-400 font-bold ml-1">+</span>
+              <input type="file" accept="image/*" onchange="uploadCustomLung(2, this)" class="hidden" />
+            </label>
+            <label class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer hover:border-amber-400">
+              <span id="lbl-lung-3" class="truncate">4. Champion</span>
+              <span class="text-amber-400 font-bold ml-1">+</span>
+              <input type="file" accept="image/*" onchange="uploadCustomLung(3, this)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: Export & Download Video -->
+      <section class="bg-gradient-to-br from-slate-800 to-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="export-heading" class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <span>🎬</span> 5. Export Video (720×1280 Smooth)
+          </h2>
+          <span id="duration-badge" class="text-[11px] font-mono bg-slate-950 text-amber-300 px-2 py-0.5 rounded-md border border-slate-700">60.0s</span>
+        </div>
+
+        <!-- Quality & FPS Mode Selector (Smooth Lag-Free vs Full HD) -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800">
+          <button id="quality-smooth-btn" type="button" onclick="setExportQuality('smooth')" class="py-2 px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-left transition">
+            <div class="text-[11px] font-bold flex items-center gap-1">⚡ Smooth Mode</div>
+            <div class="text-[10px] text-emerald-200/80">720p • 30 FPS (No Lag)</div>
+          </button>
+          <button id="quality-hd-btn" type="button" onclick="setExportQuality('hd')" class="py-2 px-2.5 rounded-lg bg-slate-900/70 border border-slate-800 text-slate-400 hover:text-slate-200 text-left transition">
+            <div class="text-[11px] font-bold flex items-center gap-1">💎 Full HD</div>
+            <div class="text-[10px] text-slate-500">1080p • 60 FPS (High CPU)</div>
+          </button>
+        </div>
+
+        <button id="export-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+          <span>⬇️</span> Render & Download Video (<span id="export-btn-sec">60s</span>)
+        </button>
+
+        <div id="export-progress-box" class="hidden space-y-1.5">
+          <div class="flex justify-between text-[11px] text-emerald-300 font-medium">
+            <span id="export-status-msg">Rendering smooth 30 FPS video...</span>
+            <span id="export-percent">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+            <div id="export-progress-bar" class="h-full bg-emerald-400 w-0 transition-all duration-150"></div>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Right Preview Area (Live Interactive Feedback) -->
+    <section id="preview-stage" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black relative">
+
+      <!-- Live Change Badge -->
+      <div id="live-change-badge" class="opacity-0 transition-opacity duration-200 mb-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-semibold flex items-center gap-1.5">
+        <span>✨</span>
+        <span id="live-change-text">Updated Live Preview</span>
+      </div>
+
+      <!-- Restore UI floating button when hidden -->
+      <button id="restore-ui-btn" type="button" class="hidden fixed top-4 right-4 z-50 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-semibold border border-slate-700 shadow-xl backdrop-blur">
+        ⚙️ Show Controls
+      </button>
+
+      <!-- 9:16 Vertical Video Canvas -->
+      <div class="canvas-container relative rounded-3xl overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.85)] ring-1 ring-white/15 bg-amber-500 flex items-center justify-center">
+        <canvas id="video-canvas" width="1080" height="1920" class="w-full h-full object-contain block"></canvas>
+      </div>
+
+      <!-- Playback Controls Bar -->
+      <div id="playback-bar" class="mt-4 w-full max-w-md bg-slate-900/90 border border-slate-800 backdrop-blur-md rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-xl">
+        <button id="play-pause-btn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shrink-0">
+          <span id="play-btn-icon">▶</span>
+          <span id="play-btn-text">Play Preview</span>
+        </button>
+
+        <button id="reset-btn" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs transition" title="Restart">
+          ↺
+        </button>
+
+        <div class="flex-1 flex items-center gap-2">
+          <input id="timeline-scrubber" type="range" min="0" max="100" step="0.1" value="0" class="w-full accent-amber-400 cursor-pointer h-1.5" />
+          <span id="time-readout" class="text-[11px] font-mono text-slate-300 w-16 text-right shrink-0">00:00</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Hidden Audio & Custom Background Video Elements -->
+  <audio id="voiceover-audio" crossorigin="anonymous"></audio>
+  <audio id="custom-bg-music-audio" crossorigin="anonymous" loop></audio>
+  <video id="custom-bg-video" crossorigin="anonymous" loop muted playsinline class="hidden"></video>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT SCRIPT & BUILT-IN VIRAL SCRIPT GENERATOR
+    // =========================================================================
+    const DEFAULT_SCRIPT = `Let's test your lungs.
+Inhale...
+Hold!
+[pause 5s]
+Press the plus button for more lungs. Comment your lung's name below in the comment.
+[pause 5s]
+Comment your phone battery percent, mine had 80%.
+[pause 5s]
+You are almost at the halfway and drop a like.
+[pause 4s]
+Bet you won't make up to the end, only the chosen one make up to the end.
+[pause 5s]
+Let's see how many of us are tough enough, and if you're barely holding on.
+[pause 4s]
+Share this video to a friend to challenge them.
+[pause 4s]
+Comment your city name, I pick New York.
+[pause 4s]
+You are almost at the finish line!
+[pause 3s]
+Congrats! I hope you made it to the end. Have a great day my friend.`;
+
+    const VIRAL_SCRIPT_TEMPLATES = [
+      DEFAULT_SCRIPT,
+      `Only 1% of people have superhuman lungs. Let's test yours!
+Take a deep breath in...
+Hold your breath now!
+[pause 5s]
+If you are still holding your breath, tap the like button right now.
+[pause 5s]
+Comment your country flag below so I know where you are watching from!
+[pause 5s]
+You just passed level two! Most smokers fail right here.
+[pause 4s]
+Keep holding! Don't let any air out yet.
+[pause 5s]
+Share this challenge with your best friend to test their lung power.
+[pause 4s]
+You are entering the final champion zone!
+[pause 3s]
+Boom! You have certified diamond lungs. Exhale and relax!`,
+      `Are your lungs healthy or weak? Find out in 60 seconds!
+Breathe in deeply through your nose...
+And hold it!
+[pause 5s]
+Double tap the screen if you haven't breathed out yet.
+[pause 5s]
+Comment what time you are watching this video!
+[pause 5s]
+Halfway done! Your oxygen levels are being tested right now.
+[pause 4s]
+Stay strong, only true legends reach the bottom lungs.
+[pause 5s]
+Tag someone who needs to try this lung test today.
+[pause 4s]
+Almost there, just a few more seconds left!
+[pause 3s]
+Incredible! You passed the ultimate lung test. Breathe out slowly!`
+    ];
+    let scriptTemplateIndex = 0;
+
+    // =========================================================================
+    // 2. APPLICATION STATE & LIVE PREVIEW HIGHLIGHT FEEDBACK
+    // =========================================================================
+    const canvas = document.getElementById('video-canvas');
+    const ctx = canvas.getContext('2d');
+    const audioEl = document.getElementById('voiceover-audio');
+    const customBgMusicEl = document.getElementById('custom-bg-music-audio');
+    const highlightFeedback = {
+      target: null, // 'track' | 'node' | 'grid' | 'bg' | 'lungs'
+      until: 0
+    };
+    let badgeTimeout = null;
+
+    function triggerPreviewHighlight(target, labelText = null) {
+      highlightFeedback.target = target;
+      highlightFeedback.until = performance.now() + 950;
+      if (labelText) {
+        const badge = document.getElementById('live-change-badge');
+        document.getElementById('live-change-text').textContent = labelText;
+        badge.classList.remove('opacity-0');
+        clearTimeout(badgeTimeout);
+        badgeTimeout = setTimeout(() => badge.classList.add('opacity-0'), 1400);
+      }
+      if (!state.isPlaying) {
+        renderFrame(state.elapsed);
+      }
+    }
+
+    const state = {
+      bg1: '#FBB034',
+      bg2: '#F39C12',
+      bgAnim: 'bubbles', // 'bubbles' | 'waves' | 'sparkles' | 'aurora' | 'rings'
+      gridColor: '#FFFFFF',
+      gridWidth: 3,
+      gridOpacity: 0.35,
+      trackBarColor: '#FFFFFF',
+      trackOutlineColor: '#0F172A',
+      nodeOuterColor: '#FFFFFF',
+      nodeInnerColor: '#0F172A',
+      nodeShape: 'classic', // 'classic' | 'double' | 'neon' | 'diamond' | 'star' | 'custom'
+      customNodeImage: null,
+      customBgType: null, // 'image' | 'video' | null
+      customBgImage: null,
+      customBgVideoEl: document.getElementById('custom-bg-video'),
+      lungPack: 'classic', // 'classic' | 'neon' | 'anime' | 'custom'
+      customLungImages: [null, null, null, null],
+      bgParticles: [],
+
+      isPlaying: false,
+      isExporting: false,
+      exportQuality: 'smooth', // 'smooth' (720x1280 @ 30fps) | 'hd' (1080x1920 @ 60fps)
+      elapsed: 0,
+      customDuration: 60,
+      syncWithAudioDuration: true,
+      totalDuration: 60,
+      inhaleDuration: 8,
+      showCaptions: true,
+      showTimer: true,
+      lastFrameTime: null,
+
+      hasUploadedAudio: false,
+      hasCustomBgMusic: false,
+      customBgMusicUrl: null,
+      audioDuration: 60,
+      audioUrl: null,
+      segments: [],
+      activeTTSIndex: -1,
+
+      audioCtx: null,
+      audioSourceNode: null,
+      customBgMusicSourceNode: null,
+      audioDestNode: null,
+      ambientGainNode: null,
+      ambientOscillators: [],
+      ambientChordTimer: null,
+      ambientArpTimer: null
+    };
+
+    const TRACK = {
+      x: 205,
+      topY: 225,
+      bottomY: 1685,
+      barWidth: 44,
+      armLength: 215,
+      armHeight: 40,
+      nodeRadius: 50,
+      lungCenterX: 675,
+      milestones: [315, 760, 1210, 1655]
+    };
+
+    const THEMES = {
+      amber:   { bg1: '#FBB034', bg2: '#F39C12', grid: '#FFFFFF', bar: '#FFFFFF', outline: '#0F172A', nOut: '#FFFFFF', nIn: '#0F172A' },
+      ocean:   { bg1: '#0284C7', bg2: '#1E3A8A', grid: '#7DD3FC', bar: '#F0F9FF', outline: '#0C4A6E', nOut: '#38BDF8', nIn: '#082F49' },
+      emerald: { bg1: '#10B981', bg2: '#065F46', grid: '#A7F3D0', bar: '#ECFDF5', outline: '#022C22', nOut: '#6EE7B7', nIn: '#064E3B' },
+      neon:    { bg1: '#311042', bg2: '#0F172A', grid: '#E879F9', bar: '#F5D0FE', outline: '#701A75', nOut: '#22D3EE', nIn: '#090D16' },
+      sunset:  { bg1: '#F43F5E', bg2: '#581C87', grid: '#FBCFE8', bar: '#FFF1F2', outline: '#4C0519', nOut: '#FBBF24', nIn: '#4C0519' }
+    };
+
+    // Initialize floating background particles
+    function initBgParticles() {
+      state.bgParticles = [];
+      for (let i = 0; i < 28; i++) {
+        state.bgParticles.push({
+          x: Math.random() * 1080,
+          y: Math.random() * 1920,
+          r: 12 + Math.random() * 48,
+          speedY: 25 + Math.random() * 55,
+          speedX: (Math.random() - 0.5) * 30,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.08 + Math.random() * 0.18
+        });
+      }
+    }
+    initBgParticles();
+
+    // =========================================================================
+    // 3. SCRIPT PARSING WITH [pause Xs] SUPPORT
+    // =========================================================================
+    const scriptInput = document.getElementById('script-input');
+    scriptInput.value = DEFAULT_SCRIPT;
+
+    function rebuildTimelineFromScript() {
+      const rawLines = scriptInput.value.split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      rawLines.forEach(line => {
+        const pauseMatch = line.match(/^\[pause\s*(\d+(?:\.\d+)?)s?\]$/i);
+        if (pauseMatch) {
+          parsed.push({
+            type: 'pause',
+            text: '',
+            duration: Math.max(1, parseFloat(pauseMatch[1]))
+          });
+        } else {
+          const cleanText = line.replace(/\[pause\s*\d+(?:\.\d+)?s?\]/gi, '').trim();
+          if (cleanText) {
+            const wordCount = cleanText.split(/\s+/).length;
+            parsed.push({
+              type: 'speech',
+              text: cleanText,
+              weight: Math.max(2.2, wordCount * 0.42 + 1.0)
+            });
+          }
+        }
+      });
+
+      if (parsed.length === 0) {
+        parsed.push({ type: 'speech', text: 'Inhale... Hold your breath!', weight: 4 });
+      }
+
+      // Determine final video duration: synced to audio if enabled & audio exists, otherwise customDuration
+      if (state.hasUploadedAudio && state.syncWithAudioDuration) {
+        state.totalDuration = Math.max(5, state.audioDuration);
+        document.getElementById('duration-mode-badge').textContent = 'Synced to Audio';
+      } else {
+        state.totalDuration = Math.max(15, Math.min(180, state.customDuration));
+        document.getElementById('duration-mode-badge').textContent = 'Custom Fixed';
+      }
+
+      // Scale segments proportionally to fit state.totalDuration cleanly
+      const explicitPauseTotal = parsed
+        .filter(s => s.type === 'pause')
+        .reduce((acc, s) => acc + s.duration, 0);
+
+      const totalSpeechWeight = parsed
+        .filter(s => s.type === 'speech')
+        .reduce((acc, s) => acc + s.weight, 0);
+
+      const rawCombined = explicitPauseTotal + totalSpeechWeight;
+      const scaleFactor = rawCombined > 0 ? (state.totalDuration / rawCombined) : 1;
+
+      let cursor = 0;
+      state.segments = parsed.map(seg => {
+        const baseDur = seg.type === 'pause' ? seg.duration : seg.weight;
+        const dur = baseDur * scaleFactor;
+        const item = { ...seg, start: cursor, end: cursor + dur };
+        cursor += dur;
+        return item;
+      });
+
+      state.inhaleDuration = Math.min(8.0, state.totalDuration * 0.14);
+      document.getElementById('duration-badge').textContent = `${state.totalDuration.toFixed(1)}s`;
+      document.getElementById('export-btn-sec').textContent = `${Math.round(state.totalDuration)}s`;
+      document.getElementById('custom-duration-input').value = Math.round(state.totalDuration);
+      document.getElementById('custom-duration-slider').value = Math.min(180, Math.max(15, Math.round(state.totalDuration)));
+      if (!state.isPlaying) renderFrame(state.elapsed);
+    }
+
+    scriptInput.addEventListener('input', rebuildTimelineFromScript);
+
+    // Custom Duration & Captions/Timer Toggle Controls
+    function setCustomDuration(seconds) {
+      const clamped = Math.max(15, Math.min(180, parseInt(seconds, 10) || 60));
+      state.customDuration = clamped;
+      if (state.hasUploadedAudio) {
+        state.syncWithAudioDuration = false;
+        document.getElementById('sync-audio-duration-toggle').checked = false;
+      }
+      document.getElementById('custom-duration-input').value = clamped;
+      document.getElementById('custom-duration-slider').value = clamped;
+      rebuildTimelineFromScript();
+      triggerPreviewHighlight('track', `Video Duration set to ${clamped}s`);
+    }
+
+    document.getElementById('custom-duration-input').addEventListener('change', e => {
+      setCustomDuration(e.target.value);
+    });
+    document.getElementById('custom-duration-slider').addEventListener('input', e => {
+      setCustomDuration(e.target.value);
+    });
+    document.getElementById('sync-audio-duration-toggle').addEventListener('change', e => {
+      state.syncWithAudioDuration = e.target.checked;
+      rebuildTimelineFromScript();
+      showToast(state.syncWithAudioDuration ? 'Duration synced to uploaded audio' : 'Using custom fixed duration', '⏱️');
+    });
+
+    document.getElementById('show-captions-toggle').addEventListener('change', e => {
+      state.showCaptions = e.target.checked;
+      if (!state.isPlaying) renderFrame(state.elapsed);
+      showToast(state.showCaptions ? 'Captions enabled' : 'Captions hidden', '💬');
+    });
+
+    document.getElementById('show-timer-toggle').addEventListener('change', e => {
+      state.showTimer = e.target.checked;
+      if (!state.isPlaying) renderFrame(state.elapsed);
+      showToast(state.showTimer ? 'Top Timer enabled' : 'Top Timer hidden', '⏲️');
+    });
+
+    document.getElementById('generate-new-script-btn').addEventListener('click', () => {
+      scriptTemplateIndex = (scriptTemplateIndex + 1) % VIRAL_SCRIPT_TEMPLATES.length;
+      scriptInput.value = VIRAL_SCRIPT_TEMPLATES[scriptTemplateIndex];
+      rebuildTimelineFromScript();
+      showToast('New viral Lung Challenge script generated!', '✨');
+    });
+
+    function getCleanScriptForTTS() {
+      return scriptInput.value
+        .split('\n')
+        .map(line => line.replace(/\[pause\s*(\d+(?:\.\d+)?)s?\]/gi, '... ... ...').trim())
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    document.getElementById('open-aistudio-btn').addEventListener('click', () => {
+      copyTextToClipboard(getCleanScriptForTTS());
+      showToast('Script copied! Opening Google AI Studio...', '🤖');
+      setTimeout(() => window.open('https://aistudio.google.com/', '_blank'), 350);
+    });
+
+    document.getElementById('open-speechma-btn').addEventListener('click', () => {
+      copyTextToClipboard(getCleanScriptForTTS());
+      showToast('Script copied! Opening Speechma...', '🗣️');
+      setTimeout(() => window.open('https://speechma.com/', '_blank'), 350);
+    });
+
+    function copyTextToClipboard(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(temp);
+    }
+
+    // =========================================================================
+    // 4. ONE-CLICK VIDEO STYLE & CUSTOMIZATION CONTROLS
+    // =========================================================================
+    function syncInputsFromState() {
+      document.getElementById('bg-color-1').value = state.bg1;
+      document.getElementById('bg-color-2').value = state.bg2;
+      document.getElementById('bg-anim-select').value = state.bgAnim;
+      document.getElementById('grid-color').value = state.gridColor;
+      document.getElementById('grid-width').value = state.gridWidth;
+      document.getElementById('grid-width-val').textContent = `${state.gridWidth}px`;
+      document.getElementById('grid-opacity').value = Math.round(state.gridOpacity * 100);
+      document.getElementById('grid-opacity-val').textContent = `${Math.round(state.gridOpacity * 100)}%`;
+      document.getElementById('track-bar-color').value = state.trackBarColor;
+      document.getElementById('track-outline-color').value = state.trackOutlineColor;
+      document.getElementById('node-outer-color').value = state.nodeOuterColor;
+      document.getElementById('node-inner-color').value = state.nodeInnerColor;
+      document.getElementById('node-shape-select').value = state.nodeShape;
+      document.getElementById('custom-node-upload-box').classList.toggle('hidden', state.nodeShape !== 'custom');
+    }
+
+    function applyTheme(name) {
+      const t = THEMES[name];
+      if (!t) return;
+      state.bg1 = t.bg1;
+      state.bg2 = t.bg2;
+      state.gridColor = t.grid;
+      state.trackBarColor = t.bar;
+      state.trackOutlineColor = t.outline;
+      state.nodeOuterColor = t.nOut;
+      state.nodeInnerColor = t.nIn;
+      syncInputsFromState();
+      triggerPreviewHighlight('bg', `Theme applied: ${name.toUpperCase()}`);
+    }
+
+    document.getElementById('randomize-all-btn').addEventListener('click', () => {
+      const themeKeys = Object.keys(THEMES);
+      const randomTheme = themeKeys[Math.floor(Math.random() * themeKeys.length)];
+      const anims = ['bubbles', 'waves', 'sparkles', 'aurora', 'rings'];
+      const packs = ['classic', 'neon', 'anime'];
+      const shapes = ['classic', 'double', 'neon', 'diamond', 'star'];
+
+      applyTheme(randomTheme);
+      state.bgAnim = anims[Math.floor(Math.random() * anims.length)];
+      state.gridWidth = [0, 2, 3, 4][Math.floor(Math.random() * 4)];
+      state.gridOpacity = [0.2, 0.35, 0.5][Math.floor(Math.random() * 3)];
+      state.nodeShape = shapes[Math.floor(Math.random() * shapes.length)];
+      setLungPack(packs[Math.floor(Math.random() * packs.length)]);
+      initBgParticles();
+      syncInputsFromState();
+      triggerPreviewHighlight('node', 'New Video Style Generated!');
+    });
+
+    function setLungPack(packName) {
+      state.lungPack = packName;
+      document.querySelectorAll('.pack-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-amber-400');
+      });
+      const activeBtn = document.getElementById(`pack-${packName}`);
+      if (activeBtn) activeBtn.classList.add('ring-2', 'ring-amber-400');
+      document.getElementById('custom-lungs-panel').classList.toggle('hidden', packName !== 'custom');
+      triggerPreviewHighlight('lungs', `Lung Style: ${packName.toUpperCase()}`);
+    }
+
+    function uploadCustomLung(index, inputEl) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        state.customLungImages[index] = img;
+        document.getElementById(`lbl-lung-${index}`).textContent = `✓ ${file.name}`;
+        triggerPreviewHighlight('lungs', `Custom Lung #${index + 1} Updated`);
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    // Custom Background Image or Video Uploader
+    document.getElementById('custom-bg-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+
+      if (file.type.startsWith('video/')) {
+        const vid = state.customBgVideoEl;
+        vid.src = url;
+        vid.onloadeddata = () => {
+          state.customBgType = 'video';
+          state.customBgImage = null;
+          vid.currentTime = 0;
+          if (state.isPlaying) vid.play().catch(() => {});
+          document.getElementById('custom-bg-lbl').textContent = `🎬 ${file.name}`;
+          document.getElementById('clear-custom-bg-btn').classList.remove('hidden');
+          triggerPreviewHighlight('bg', 'Custom Background Video Applied');
+        };
+      } else if (file.type.startsWith('image/')) {
+        const img = new Image();
+        img.onload = () => {
+          state.customBgType = 'image';
+          state.customBgImage = img;
+          state.customBgVideoEl.pause();
+          document.getElementById('custom-bg-lbl').textContent = `🖼️ ${file.name}`;
+          document.getElementById('clear-custom-bg-btn').classList.remove('hidden');
+          triggerPreviewHighlight('bg', 'Custom Background Image Applied');
+        };
+        img.src = url;
+      }
+    });
+
+    function clearCustomBackground() {
+      state.customBgType = null;
+      state.customBgImage = null;
+      state.customBgVideoEl.pause();
+      state.customBgVideoEl.removeAttribute('src');
+      document.getElementById('custom-bg-input').value = '';
+      document.getElementById('custom-bg-lbl').textContent = 'Using animated theme background';
+      document.getElementById('clear-custom-bg-btn').classList.add('hidden');
+      triggerPreviewHighlight('bg', 'Switched to Animated Background');
+    }
+
+    // Bind Color & Slider Listeners with Live Highlight Feedback
+    document.getElementById('bg-anim-select').addEventListener('change', e => {
+      state.bgAnim = e.target.value;
+      triggerPreviewHighlight('bg', `Animation: ${e.target.options[e.target.selectedIndex].text}`);
+    });
+    document.getElementById('bg-color-1').addEventListener('input', e => {
+      state.bg1 = e.target.value;
+      triggerPreviewHighlight('bg', 'Updated Top Background Color');
+    });
+    document.getElementById('bg-color-2').addEventListener('input', e => {
+      state.bg2 = e.target.value;
+      triggerPreviewHighlight('bg', 'Updated Bottom Background Color');
+    });
+    document.getElementById('grid-color').addEventListener('input', e => {
+      state.gridColor = e.target.value;
+      triggerPreviewHighlight('grid', 'Updated Grid Line Color');
+    });
+    document.getElementById('grid-width').addEventListener('input', e => {
+      state.gridWidth = parseInt(e.target.value, 10);
+      document.getElementById('grid-width-val').textContent = `${state.gridWidth}px`;
+      triggerPreviewHighlight('grid', `Grid Thickness: ${state.gridWidth}px`);
+    });
+    document.getElementById('grid-opacity').addEventListener('input', e => {
+      state.gridOpacity = parseInt(e.target.value, 10) / 100;
+      document.getElementById('grid-opacity-val').textContent = `${e.target.value}%`;
+      triggerPreviewHighlight('grid', `Grid Opacity: ${e.target.value}%`);
+    });
+
+    document.getElementById('track-bar-color').addEventListener('input', e => {
+      state.trackBarColor = e.target.value;
+      triggerPreviewHighlight('track', 'Updated Ladder Bar Color');
+    });
+    document.getElementById('track-outline-color').addEventListener('input', e => {
+      state.trackOutlineColor = e.target.value;
+      triggerPreviewHighlight('track', 'Updated Line Outline Color');
+    });
+    document.getElementById('node-outer-color').addEventListener('input', e => {
+      state.nodeOuterColor = e.target.value;
+      triggerPreviewHighlight('node', 'Updated Circle Outer Color');
+    });
+    document.getElementById('node-inner-color').addEventListener('input', e => {
+      state.nodeInnerColor = e.target.value;
+      triggerPreviewHighlight('node', 'Updated Circle Core Color');
+    });
+
+    document.getElementById('node-shape-select').addEventListener('change', e => {
+      state.nodeShape = e.target.value;
+      document.getElementById('custom-node-upload-box').classList.toggle('hidden', state.nodeShape !== 'custom');
+      triggerPreviewHighlight('node', `Circle Structure: ${e.target.options[e.target.selectedIndex].text}`);
+    });
+
+    document.getElementById('custom-node-input').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        state.customNodeImage = img;
+        document.getElementById('custom-node-lbl').textContent = `✓ ${file.name}`;
+        triggerPreviewHighlight('node', 'Custom Circle PNG Applied');
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    // =========================================================================
+    // 5. VOICEOVER UPLOAD (DRAG & DROP) + "THE LONG EXHALE" AUTO AMBIENT MUSIC
+    // =========================================================================
+    const audioDropZone = document.getElementById('audio-drop-zone');
+    const audioUploadInput = document.getElementById('audio-upload');
+
+    function handleAudioFile(file) {
+      if (!file || !file.type.startsWith('audio/')) {
+        showToast('Please select a valid audio file (MP3/WAV)', '⚠️');
+        return;
+      }
+      if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+      state.audioUrl = URL.createObjectURL(file);
+      audioEl.src = state.audioUrl;
+
+      audioEl.onloadedmetadata = () => {
+        state.hasUploadedAudio = true;
+        state.audioDuration = Math.max(5, audioEl.duration);
+        document.getElementById('audio-status-text').textContent = `🎙️ ${file.name} (${state.audioDuration.toFixed(1)}s)`;
+        document.getElementById('audio-clear-row').classList.remove('hidden');
+        rebuildTimelineFromScript();
+        showToast(`Voiceover loaded (${state.audioDuration.toFixed(1)}s)!`, '🎙️');
+      };
+    }
+
+    audioUploadInput.addEventListener('change', e => handleAudioFile(e.target.files[0]));
+    audioDropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      audioDropZone.classList.add('drag-over');
+    });
+    audioDropZone.addEventListener('dragleave', () => audioDropZone.classList.remove('drag-over'));
+    audioDropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      audioDropZone.classList.remove('drag-over');
+      if (e.dataTransfer.files.length) handleAudioFile(e.dataTransfer.files[0]);
+    });
+
+    document.getElementById('clear-audio-btn').addEventListener('click', () => {
+      pauseSimulation();
+      state.hasUploadedAudio = false;
+      audioEl.removeAttribute('src');
+      audioUploadInput.value = '';
+      document.getElementById('audio-status-text').textContent = 'No audio uploaded (Built-in TTS + Calm Music ready)';
+      document.getElementById('audio-clear-row').classList.add('hidden');
+      rebuildTimelineFromScript();
+      showToast('Voiceover removed', '🗑️');
+    });
+
+    // Calm Music Volume Slider & Custom Music Upload
+    const calmVolSlider = document.getElementById('calm-music-volume');
+    const calmToggle = document.getElementById('calm-music-toggle');
+
+    document.getElementById('custom-bg-music-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (state.customBgMusicUrl) URL.revokeObjectURL(state.customBgMusicUrl);
+      state.customBgMusicUrl = URL.createObjectURL(file);
+      customBgMusicEl.src = state.customBgMusicUrl;
+      state.hasCustomBgMusic = true;
+      document.getElementById('bg-music-status-lbl').textContent = `🎵 ${file.name}`;
+      document.getElementById('clear-bg-music-btn').classList.remove('hidden');
+      updateAmbientGain();
+      if (state.isPlaying) {
+        stopCalmAmbientMusic();
+        startCalmAmbientMusic();
+      }
+      showToast('Custom background music loaded!', '🎵');
+    });
+
+    function clearCustomBgMusic() {
+      state.hasCustomBgMusic = false;
+      customBgMusicEl.pause();
+      customBgMusicEl.removeAttribute('src');
+      document.getElementById('custom-bg-music-input').value = '';
+      document.getElementById('bg-music-status-lbl').textContent = 'Default: The Long Exhale (Auto)';
+      document.getElementById('clear-bg-music-btn').classList.add('hidden');
+      if (state.isPlaying) {
+        stopCalmAmbientMusic();
+        startCalmAmbientMusic();
+      }
+      showToast('Restored default "The Long Exhale" music', '🎹');
+    }
+
+    function ensureAudioGraph() {
+      if (!state.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AudioCtx();
+        state.audioDestNode = state.audioCtx.createMediaStreamDestination();
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+      if (!state.audioSourceNode) {
+        try {
+          state.audioSourceNode = state.audioCtx.createMediaElementSource(audioEl);
+          state.audioSourceNode.connect(state.audioCtx.destination);
+          state.audioSourceNode.connect(state.audioDestNode);
+        } catch (e) {}
+      }
+      if (!state.customBgMusicSourceNode) {
+        try {
+          state.customBgMusicSourceNode = state.audioCtx.createMediaElementSource(customBgMusicEl);
+          state.customBgMusicSourceNode.connect(state.audioCtx.destination);
+          state.customBgMusicSourceNode.connect(state.audioDestNode);
+        } catch (e) {}
+      }
+    }
+
+    function updateAmbientGain() {
+      const vol = parseInt(calmVolSlider.value, 10);
+      document.getElementById('calm-vol-label').textContent = `${vol}%`;
+      const normalized = calmToggle.checked ? (vol / 100) : 0;
+      customBgMusicEl.volume = Math.min(1, normalized * 0.55);
+
+      if (state.ambientGainNode && state.audioCtx) {
+        const target = calmToggle.checked && !state.hasCustomBgMusic ? Math.max(0.0001, normalized * 0.34) : 0.0001;
+        state.ambientGainNode.gain.setTargetAtTime(target, state.audioCtx.currentTime, 0.25);
+      }
+    }
+
+    calmVolSlider.addEventListener('input', updateAmbientGain);
+    calmToggle.addEventListener('change', () => {
+      updateAmbientGain();
+      if (state.isPlaying) {
+        if (calmToggle.checked) startCalmAmbientMusic();
+        else stopCalmAmbientMusic();
+      }
+    });
+
+    // Built-in "The Long Exhale" Synthesizer:
+    // Warm Fmaj7 -> Dm9 -> Bbmaj7 -> Csus4/C sustained pad + gentle meditative piano melody (~65 BPM) with stereo echo tail
+    function startCalmAmbientMusic() {
+      stopCalmAmbientMusic();
+      ensureAudioGraph();
+      const ctxA = state.audioCtx;
+      const isEnabled = calmToggle.checked;
+      const sliderVal = parseInt(calmVolSlider.value, 10);
+
+      if (!isEnabled) return;
+
+      // If user uploaded a custom background track, play it through the WebAudio graph
+      if (state.hasCustomBgMusic) {
+        customBgMusicEl.volume = Math.min(1, (sliderVal / 100) * 0.55);
+        customBgMusicEl.currentTime = state.elapsed % (customBgMusicEl.duration || 60);
+        customBgMusicEl.play().catch(() => {});
+        return;
+      }
+
+      const masterGain = ctxA.createGain();
+      masterGain.gain.setValueAtTime(0.0001, ctxA.currentTime);
+      const targetVol = Math.max(0.0001, (sliderVal / 100) * 0.34);
+      masterGain.gain.exponentialRampToValueAtTime(targetVol, ctxA.currentTime + 1.4);
+
+      // Gentle ambient delay/echo tail for spacious meditation feel
+      const delayNode = ctxA.createDelay(2.0);
+      delayNode.delayTime.setValueAtTime(0.46, ctxA.currentTime); // ~65 BPM dotted-eighth echo
+      const feedbackGain = ctxA.createGain();
+      feedbackGain.gain.setValueAtTime(0.36, ctxA.currentTime);
+      const wetFilter = ctxA.createBiquadFilter();
+      wetFilter.type = 'lowpass';
+      wetFilter.frequency.setValueAtTime(1400, ctxA.currentTime);
+
+      delayNode.connect(wetFilter);
+      wetFilter.connect(feedbackGain);
+      feedbackGain.connect(delayNode);
+      wetFilter.connect(masterGain);
+
+      masterGain.connect(ctxA.destination);
+      if (state.audioDestNode) masterGain.connect(state.audioDestNode);
+
+      state.ambientGainNode = masterGain;
+
+      // Warm Pad Lowpass Filter
+      const padFilter = ctxA.createBiquadFilter();
+      padFilter.type = 'lowpass';
+      padFilter.frequency.setValueAtTime(520, ctxA.currentTime);
+      padFilter.Q.setValueAtTime(0.7, ctxA.currentTime);
+      padFilter.connect(masterGain);
+
+      // Progression matching "The Long Exhale": Fmaj7 -> Dm7 -> Bbmaj7 -> C6/9
+      const chords = [
+        [87.31, 130.81, 174.61, 220.00, 329.63], // Fmaj7 (F2, C3, F3, A3, E4)
+        [73.42, 110.00, 146.83, 174.61, 261.63], // Dm7   (D2, A2, D3, F3, C4)
+        [58.27, 116.54, 174.61, 220.00, 293.66], // Bbmaj7(Bb1, Bb2, F3, A3, D4)
+        [65.41, 130.81, 196.00, 220.00, 293.66]  // C6/9  (C2, C3, G3, A3, D4)
+      ];
+      let chordStep = 0;
+
+      const oscs = chords[0].map((freq, idx) => {
+        const osc = ctxA.createOscillator();
+        const oscGain = ctxA.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq + (idx % 2 === 1 ? 0.6 : -0.4), ctxA.currentTime);
+        oscGain.gain.setValueAtTime(idx === 0 ? 0.28 : 0.11, ctxA.currentTime);
+        osc.connect(oscGain);
+        oscGain.connect(padFilter);
+        osc.start();
+        return osc;
+      });
+      state.ambientOscillators = oscs;
+
+      // Expressive Meditative Piano Melody (~65 BPM, 920ms per beat) over F Major / D Minor
+      const melodyPhrases = [
+        // Bar 1 (Fmaj7): A4 - C5 - E5 - D5 - C5 - A4
+        [440.00, 523.25, 659.25, 587.33, 523.25, 440.00],
+        // Bar 2 (Dm7):   F4 - A4 - C5 - D5 - C5 - A4
+        [349.23, 440.00, 523.25, 587.33, 523.25, 440.00],
+        // Bar 3 (Bbmaj7):D4 - F4 - A4 - C5 - A4 - F4
+        [293.66, 349.23, 440.00, 523.25, 440.00, 349.23],
+        // Bar 4 (C6/9):  G4 - A4 - D5 - C5 - A4 - G4
+        [392.00, 440.00, 587.33, 523.25, 440.00, 392.00]
+      ];
+      let noteCounter = 0;
+
+      function playPianoNote() {
+        if (!state.audioCtx || !state.ambientGainNode) return;
+        const now = state.audioCtx.currentTime;
+        const barIdx = Math.floor(noteCounter / 6) % melodyPhrases.length;
+        const stepIdx = noteCounter % 6;
+        const freq = melodyPhrases[barIdx][stepIdx];
+        noteCounter++;
+
+        // Gentle dynamic phrasing (accent on beat 1 and 3)
+        const velocity = (stepIdx === 0 || stepIdx === 2) ? 0.16 : 0.105;
+
+        // Fundamental + warm octave overtone for realistic soft felt-piano timbre
+        const fundOsc = state.audioCtx.createOscillator();
+        const overOsc = state.audioCtx.createOscillator();
+        const pianoFilter = state.audioCtx.createBiquadFilter();
+        const noteGain = state.audioCtx.createGain();
+
+        fundOsc.type = 'triangle';
+        fundOsc.frequency.setValueAtTime(freq, now);
+
+        overOsc.type = 'sine';
+        overOsc.frequency.setValueAtTime(freq * 2, now);
+        const overGain = state.audioCtx.createGain();
+        overGain.gain.setValueAtTime(0.18, now);
+
+        pianoFilter.type = 'lowpass';
+        pianoFilter.frequency.setValueAtTime(1600, now);
+        pianoFilter.frequency.exponentialRampToValueAtTime(420, now + 2.4);
+
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(velocity, now + 0.035); // Soft hammer attack
+        noteGain.gain.exponentialRampToValueAtTime(velocity * 0.45, now + 0.65);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+
+        fundOsc.connect(pianoFilter);
+        overOsc.connect(overGain);
+        overGain.connect(pianoFilter);
+        pianoFilter.connect(noteGain);
+
+        noteGain.connect(state.ambientGainNode);
+        noteGain.connect(delayNode); // Send to ambient echo tail
+
+        fundOsc.start(now);
+        overOsc.start(now);
+        fundOsc.stop(now + 2.9);
+        overOsc.stop(now + 2.9);
+      }
+
+      playPianoNote();
+      state.ambientArpTimer = setInterval(playPianoNote, 920);
+
+      // Smooth chord transitions every 6 notes (~5.52s per bar)
+      state.ambientChordTimer = setInterval(() => {
+        if (!state.audioCtx || state.ambientOscillators.length < 5) return;
+        chordStep = (chordStep + 1) % chords.length;
+        const nextChord = chords[chordStep];
+        for (let i = 0; i < 5; i++) {
+          const detune = i % 2 === 1 ? 0.6 : -0.4;
+          state.ambientOscillators[i].frequency.setTargetAtTime(nextChord[i] + detune, state.audioCtx.currentTime, 1.4);
+        }
+      }, 5520);
+    }
+
+    function stopCalmAmbientMusic() {
+      customBgMusicEl.pause();
+      if (state.ambientChordTimer) {
+        clearInterval(state.ambientChordTimer);
+        state.ambientChordTimer = null;
+      }
+      if (state.ambientArpTimer) {
+        clearInterval(state.ambientArpTimer);
+        state.ambientArpTimer = null;
+      }
+      state.ambientOscillators.forEach(osc => {
+        try { osc.stop(); osc.disconnect(); } catch (e) {}
+      });
+      state.ambientOscillators = [];
+    }
+
+    function speakFallbackSegment(text) {
+      if (state.hasUploadedAudio || !document.getElementById('tts-toggle').checked) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.98;
+      utter.pitch = 1.08;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 6. PLAYBACK LOOP & TIMELINE CONTROL
+    // =========================================================================
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const scrubber = document.getElementById('timeline-scrubber');
+
+    playPauseBtn.addEventListener('click', () => {
+      if (state.isPlaying) pauseSimulation();
+      else startSimulation();
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', resetSimulation);
+
+    scrubber.addEventListener('input', e => {
+      const pct = parseFloat(e.target.value) / 100;
+      state.elapsed = pct * state.totalDuration;
+      if (state.hasUploadedAudio) audioEl.currentTime = state.elapsed;
+      if (state.customBgType === 'video' && state.customBgVideoEl.duration) {
+        state.customBgVideoEl.currentTime = state.elapsed % state.customBgVideoEl.duration;
+      }
+      state.activeTTSIndex = -1;
+      renderFrame(state.elapsed);
+    });
+
+    function startSimulation() {
+      if (state.elapsed >= state.totalDuration - 0.05) {
+        state.elapsed = 0;
+        if (state.hasUploadedAudio) audioEl.currentTime = 0;
+      }
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      state.activeTTSIndex = -1;
+
+      document.getElementById('play-btn-icon').textContent = '⏸';
+      document.getElementById('play-btn-text').textContent = 'Pause';
+
+      startCalmAmbientMusic();
+
+      if (state.customBgType === 'video') {
+        state.customBgVideoEl.currentTime = state.elapsed % (state.customBgVideoEl.duration || 10);
+        state.customBgVideoEl.play().catch(() => {});
+      }
+
+      if (state.hasUploadedAudio) {
+        ensureAudioGraph();
+        audioEl.currentTime = state.elapsed;
+        audioEl.play().catch(() => {});
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    function pauseSimulation() {
+      state.isPlaying = false;
+      document.getElementById('play-btn-icon').textContent = '▶';
+      document.getElementById('play-btn-text').textContent = 'Play Preview';
+      stopCalmAmbientMusic();
+      if (state.customBgType === 'video') state.customBgVideoEl.pause();
+      if (state.hasUploadedAudio) audioEl.pause();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function resetSimulation() {
+      pauseSimulation();
+      state.elapsed = 0;
+      state.activeTTSIndex = -1;
+      if (state.customBgType === 'video') state.customBgVideoEl.currentTime = 0;
+      if (state.hasUploadedAudio) audioEl.currentTime = 0;
+      scrubber.value = 0;
+      renderFrame(0);
+    }
+
+    function animationLoop(now) {
+      if (!state.isPlaying) return;
+
+      // During export, the dedicated fixed-step recorder loop drives frames deterministically
+      if (state.isExporting) return;
+
+      if (state.hasUploadedAudio && !audioEl.paused) {
+        state.elapsed = audioEl.currentTime;
+      } else {
+        const dt = Math.min(0.1, (now - state.lastFrameTime) / 1000);
+        state.elapsed += dt;
+      }
+      state.lastFrameTime = now;
+
+      if (state.elapsed >= state.totalDuration) {
+        state.elapsed = state.totalDuration;
+        renderFrame(state.elapsed);
+        pauseSimulation();
+        return;
+      }
+
+      const segIdx = state.segments.findIndex(s => state.elapsed >= s.start && state.elapsed < s.end);
+      if (segIdx !== -1 && segIdx !== state.activeTTSIndex) {
+        state.activeTTSIndex = segIdx;
+        const currentSeg = state.segments[segIdx];
+        if (currentSeg.type === 'speech') {
+          speakFallbackSegment(currentSeg.text);
+        }
+      }
+
+      renderFrame(state.elapsed);
+      requestAnimationFrame(animationLoop);
+    }
+
+    // =========================================================================
+    // 7. CANVAS RENDERING ENGINE (ANIMATED BG + CUSTOM NODES + LUNGS + EMOJI)
+    // =========================================================================
+    function renderFrame(t) {
+      // Logical coordinate space is always 1080x1920; scale cleanly when exporting 720x1280 Smooth Mode
+      const W = 1080;
+      const H = 1920;
+      const scaleX = canvas.width / W;
+      const scaleY = canvas.height / H;
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+
+      const pct = Math.min(100, Math.max(0, (t / state.totalDuration) * 100));
+      scrubber.value = pct;
+      document.getElementById('time-readout').textContent = formatTime(t);
+
+      // 1. Animated or Custom Background + Grid
+      drawAnimatedBackground(W, H, t);
+
+      // 2. Calculate Emoji Position (Inhale Down->Up, then Breath Hold Top->Bottom)
+      const topNodeY = TRACK.milestones[0];
+      const botNodeY = TRACK.milestones[3];
+      let emojiY = topNodeY;
+      let isInhalePhase = false;
+      let inhaleProgress = 0;
+
+      if (t <= state.inhaleDuration) {
+        isInhalePhase = true;
+        inhaleProgress = t / state.inhaleDuration;
+        if (inhaleProgress < 0.5) {
+          const p = easeInOutSine(inhaleProgress * 2);
+          emojiY = topNodeY + (botNodeY - topNodeY) * p;
+        } else {
+          const p = easeInOutSine((inhaleProgress - 0.5) * 2);
+          emojiY = botNodeY - (botNodeY - topNodeY) * p;
+        }
+      } else {
+        const holdElapsed = t - state.inhaleDuration;
+        const holdTotal = Math.max(1, state.totalDuration - state.inhaleDuration);
+        const holdProgress = Math.min(1, holdElapsed / holdTotal);
+        emojiY = topNodeY + (botNodeY - topNodeY) * holdProgress;
+      }
+
+      // 3. Draw Vertical Ladder Track & 4 Nodes
+      drawVerticalTrack(emojiY, isInhalePhase, t);
+
+      // 4. Draw 4 Lung Characters
+      for (let i = 0; i < 4; i++) {
+        const isReached = !isInhalePhase && emojiY >= TRACK.milestones[i] - 25;
+        drawLungCharacter(i, TRACK.lungCenterX, TRACK.milestones[i], t, isReached);
+      }
+
+      // 5. Determine Active Segment
+      const activeSeg = state.segments.find(s => t >= s.start && t < s.end)
+        || state.segments[state.segments.length - 1];
+      const isSilentPause = activeSeg && activeSeg.type === 'pause';
+
+      // 6. Draw Moving Challenge Emoji on Vertical Track
+      drawChallengeEmoji(TRACK.x, emojiY, t, isInhalePhase, inhaleProgress, isSilentPause);
+
+      // 7. Draw Top Breath-Hold Timer Bar (only if Show Timer is ticked)
+      if (state.showTimer) {
+        drawTopTimerHUD(W, t, isInhalePhase);
+      }
+
+      // 8. Draw Synced Captions (only if Show Captions is ticked & during speech)
+      if (state.showCaptions && activeSeg && activeSeg.type === 'speech') {
+        drawSyncedCaptions(W, H, activeSeg.text);
+      }
+
+      ctx.restore();
+    }
+
+    function drawAnimatedBackground(W, H, t) {
+      const now = performance.now();
+      const isBgHighlighted = highlightFeedback.target === 'bg' && now < highlightFeedback.until;
+      const isGridHighlighted = highlightFeedback.target === 'grid' && now < highlightFeedback.until;
+
+      // Custom Uploaded Image or Video Background (Cover Fit)
+      if (state.customBgType === 'image' && state.customBgImage) {
+        drawMediaCover(ctx, state.customBgImage, state.customBgImage.width, state.customBgImage.height, W, H);
+      } else if (state.customBgType === 'video' && state.customBgVideoEl.readyState >= 2) {
+        const vid = state.customBgVideoEl;
+        drawMediaCover(ctx, vid, vid.videoWidth, vid.videoHeight, W, H);
+      } else {
+        // Base Gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, state.bg1);
+        bgGrad.addColorStop(1, state.bg2);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      if (isBgHighlighted) {
+        ctx.save();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 22;
+        ctx.strokeRect(11, 11, W - 22, H - 22);
+        ctx.restore();
+      }
+
+      // Animated Layer Overlay
+      ctx.save();
+      if (state.bgAnim === 'bubbles') {
+        state.bgParticles.forEach(p => {
+          const py = ((p.y - t * p.speedY) % (H + 120) + (H + 120)) % (H + 120) - 60;
+          const px = p.x + Math.sin(t * 1.4 + p.phase) * 28;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${p.alpha * 1.4})`;
+          ctx.stroke();
+        });
+      } else if (state.bgAnim === 'waves') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 6;
+        for (let w = 0; w < 6; w++) {
+          ctx.beginPath();
+          const baseY = 260 + w * 290;
+          for (let x = 0; x <= W; x += 30) {
+            const y = baseY + Math.sin(x * 0.008 + t * 2.2 + w) * 45;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (state.bgAnim === 'sparkles') {
+        state.bgParticles.forEach((p, idx) => {
+          const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(t * 3 + idx));
+          const py = ((p.y - t * (p.speedY * 0.5)) % H + H) % H;
+          ctx.fillStyle = `rgba(255, 255, 255, ${twinkle * 0.45})`;
+          ctx.beginPath();
+          ctx.arc(p.x, py, p.r * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (state.bgAnim === 'aurora') {
+        const rad = 520 + Math.sin(t * 1.5) * 140;
+        const glow = ctx.createRadialGradient(W * 0.5, H * 0.45 + Math.cos(t) * 180, 40, W * 0.5, H * 0.45, rad);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+      } else if (state.bgAnim === 'rings') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 5;
+        for (let r = 0; r < 5; r++) {
+          const radius = ((t * 140 + r * 240) % 1200);
+          ctx.beginPath();
+          ctx.arc(TRACK.lungCenterX, H / 2, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Grid Overlay
+      if (state.gridOpacity > 0 && state.gridWidth > 0) {
+        ctx.save();
+        ctx.strokeStyle = hexToRgba(state.gridColor, isGridHighlighted ? Math.min(1, state.gridOpacity + 0.35) : state.gridOpacity);
+        ctx.lineWidth = isGridHighlighted ? state.gridWidth + 3 : state.gridWidth;
+        const cellSize = 180;
+        for (let x = 0; x <= W; x += cellSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= H; y += cellSize) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawMediaCover(ctx, media, mw, mh, W, H) {
+      if (!mw || !mh) return;
+      const scale = Math.max(W / mw, H / mh);
+      const dw = mw * scale;
+      const dh = mh * scale;
+      const dx = (W - dw) / 2;
+      const dy = (H - dh) / 2;
+      ctx.drawImage(media, dx, dy, dw, dh);
+    }
+
+    function drawVerticalTrack(emojiY, isInhalePhase, t = 0) {
+      const now = performance.now();
+      const isTrackHighlighted = highlightFeedback.target === 'track' && now < highlightFeedback.until;
+      const isNodeHighlighted = highlightFeedback.target === 'node' && now < highlightFeedback.until;
+
+      const x = TRACK.x;
+      const top = TRACK.topY;
+      const bot = TRACK.bottomY;
+      const halfW = TRACK.barWidth / 2;
+      const armH = TRACK.armHeight;
+
+      ctx.save();
+
+      if (isTrackHighlighted) {
+        ctx.shadowColor = '#FDE047';
+        ctx.shadowBlur = 32;
+      }
+
+      // Dark Outline Frame for Vertical Bar + 4 Arms
+      ctx.fillStyle = state.trackOutlineColor;
+      roundRect(ctx, x - halfW - 7, top - 7, TRACK.barWidth + 14, (bot - top) + 14, 28);
+      ctx.fill();
+
+      TRACK.milestones.forEach(my => {
+        roundRect(ctx, x, my - armH / 2 - 7, TRACK.armLength + 7, armH + 14, 24);
+        ctx.fill();
+      });
+
+      // Inner Ladder Bar Fill
+      ctx.fillStyle = state.trackBarColor;
+      roundRect(ctx, x - halfW, top, TRACK.barWidth, bot - top, 22);
+      ctx.fill();
+
+      TRACK.milestones.forEach(my => {
+        roundRect(ctx, x, my - armH / 2, TRACK.armLength, armH, 18);
+        ctx.fill();
+      });
+
+      ctx.shadowBlur = 0;
+
+      // Draw 4 Milestone Nodes with Selected Circle Structure
+      const baseR = isNodeHighlighted ? TRACK.nodeRadius + 9 : TRACK.nodeRadius;
+
+      TRACK.milestones.forEach(my => {
+        const isPassed = !isInhalePhase && emojiY >= my - 12;
+
+        if (isNodeHighlighted) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, my, baseR + 14, 0, Math.PI * 2);
+          ctx.strokeStyle = '#FDE047';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Custom PNG Node
+        if (state.nodeShape === 'custom' && state.customNodeImage) {
+          const size = baseR * 2.35;
+          ctx.save();
+          if (isPassed) {
+            ctx.shadowColor = '#10B981';
+            ctx.shadowBlur = 22;
+          }
+          ctx.drawImage(state.customNodeImage, x - size / 2, my - size / 2, size, size);
+          ctx.restore();
+          return;
+        }
+
+        // Diamond Node Structure
+        if (state.nodeShape === 'diamond') {
+          ctx.save();
+          ctx.translate(x, my);
+          ctx.rotate(Math.PI / 4);
+          const dSize = baseR * 1.55;
+          ctx.fillStyle = state.trackOutlineColor;
+          roundRect(ctx, -dSize / 2 - 6, -dSize / 2 - 6, dSize + 12, dSize + 12, 16);
+          ctx.fill();
+          ctx.fillStyle = state.nodeOuterColor;
+          roundRect(ctx, -dSize / 2, -dSize / 2, dSize, dSize, 12);
+          ctx.fill();
+          const innerD = dSize * 0.62;
+          ctx.fillStyle = isPassed ? '#10B981' : state.nodeInnerColor;
+          roundRect(ctx, -innerD / 2, -innerD / 2, innerD, innerD, 8);
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        // Star Badge Structure
+        if (state.nodeShape === 'star') {
+          ctx.save();
+          drawStarPolygon(ctx, x, my, 5, baseR + 12, (baseR + 12) * 0.52, state.trackOutlineColor);
+          drawStarPolygon(ctx, x, my, 5, baseR + 4, (baseR + 4) * 0.52, state.nodeOuterColor);
+          ctx.beginPath();
+          ctx.arc(x, my, baseR * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = isPassed ? '#10B981' : state.nodeInnerColor;
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        // Neon Glow Orb Structure
+        if (state.nodeShape === 'neon') {
+          ctx.save();
+          const pulse = 1 + Math.sin(t * 5) * 0.06;
+          ctx.shadowColor = isPassed ? '#10B981' : state.nodeOuterColor;
+          ctx.shadowBlur = 28;
+          ctx.beginPath();
+          ctx.arc(x, my, baseR * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = state.nodeInnerColor;
+          ctx.fill();
+          ctx.lineWidth = 8;
+          ctx.strokeStyle = isPassed ? '#10B981' : state.nodeOuterColor;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(x, my, baseR * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = isPassed ? '#34D399' : state.nodeOuterColor;
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        // Double Target Ring Structure
+        if (state.nodeShape === 'double') {
+          ctx.beginPath();
+          ctx.arc(x, my, baseR + 8, 0, Math.PI * 2);
+          ctx.fillStyle = state.trackOutlineColor;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(x, my, baseR, 0, Math.PI * 2);
+          ctx.fillStyle = state.nodeOuterColor;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(x, my, baseR * 0.72, 0, Math.PI * 2);
+          ctx.fillStyle = state.nodeInnerColor;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(x, my, baseR * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = state.nodeOuterColor;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(x, my, baseR * 0.24, 0, Math.PI * 2);
+          ctx.fillStyle = isPassed ? '#10B981' : state.nodeInnerColor;
+          ctx.fill();
+          return;
+        }
+
+        // Default: Classic Ring
+        ctx.beginPath();
+        ctx.arc(x, my, baseR + 7, 0, Math.PI * 2);
+        ctx.fillStyle = state.trackOutlineColor;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, my, baseR, 0, Math.PI * 2);
+        ctx.fillStyle = state.nodeOuterColor;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, my, baseR - 15, 0, Math.PI * 2);
+        ctx.fillStyle = isPassed ? '#10B981' : state.nodeInnerColor;
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawStarPolygon(ctx, cx, cy, spikes, outerRadius, innerRadius, fillStyle) {
+      let rot = (Math.PI / 2) * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / spikes;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerRadius);
+      for (let i = 0; i < spikes; i++) {
+        x = cx + Math.cos(rot) * outerRadius;
+        y = cy + Math.sin(rot) * outerRadius;
+        ctx.lineTo(x, y);
+        rot += step;
+
+        x = cx + Math.cos(rot) * innerRadius;
+        y = cy + Math.sin(rot) * innerRadius;
+        ctx.lineTo(x, y);
+        rot += step;
+      }
+      ctx.lineTo(cx, cy - outerRadius);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+    }
+
+    function drawLungCharacter(index, cx, cy, t, isReached) {
+      const now = performance.now();
+      const isLungsHighlighted = highlightFeedback.target === 'lungs' && now < highlightFeedback.until;
+
+      const bob = Math.sin(t * 3.5 + index) * 7;
+      const scalePulse = (isReached ? 1.07 + Math.sin(t * 7) * 0.03 : 1.0) * (isLungsHighlighted ? 1.08 : 1.0);
+
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+      ctx.scale(scalePulse, scalePulse);
+
+      if (isLungsHighlighted) {
+        ctx.shadowColor = '#FDE047';
+        ctx.shadowBlur = 35;
+      }
+
+      if (state.lungPack === 'custom' && state.customLungImages[index]) {
+        const img = state.customLungImages[index];
+        const size = 270;
+        ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        ctx.restore();
+        return;
+      }
+
+      if (state.lungPack === 'neon') {
+        ctx.shadowColor = ['#F43F5E', '#38BDF8', '#A855F7', '#10B981'][index];
+        ctx.shadowBlur = 28;
+      }
+
+      const palettes = {
+        classic: [
+          { lobe: '#F59E9E', stroke: '#9F1239', pipe: '#CBD5E1' },
+          { lobe: '#EA7B7B', stroke: '#881337', pipe: '#F4A29E' },
+          { lobe: '#F8A5A5', stroke: '#9F1239', pipe: '#FBCFE8' },
+          { lobe: '#F472B6', stroke: '#831843', pipe: '#F9A8D4' }
+        ],
+        neon: [
+          { lobe: '#1E1B4B', stroke: '#FB7185', pipe: '#38BDF8' },
+          { lobe: '#0F172A', stroke: '#38BDF8', pipe: '#818CF8' },
+          { lobe: '#1E1B4B', stroke: '#C084FC', pipe: '#F472B6' },
+          { lobe: '#064E3B', stroke: '#34D399', pipe: '#6EE7B7' }
+        ],
+        anime: [
+          { lobe: '#FCA5A5', stroke: '#7F1D1D', pipe: '#E2E8F0' },
+          { lobe: '#F87171', stroke: '#7F1D1D', pipe: '#FECACA' },
+          { lobe: '#FBBF24', stroke: '#78350F', pipe: '#FEF08A' },
+          { lobe: '#34D399', stroke: '#064E3B', pipe: '#A7F3D0' }
+        ]
+      };
+      const pal = (palettes[state.lungPack] || palettes.classic)[index];
+
+      // Trachea (Windpipe)
+      ctx.fillStyle = pal.pipe;
+      ctx.strokeStyle = pal.stroke;
+      ctx.lineWidth = 4;
+      roundRect(ctx, -14, -125, 28, 70, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      for (let r = -110; r <= -70; r += 13) {
+        ctx.beginPath();
+        ctx.moveTo(-12, r);
+        ctx.lineTo(12, r);
+        ctx.stroke();
+      }
+
+      if (index === 0) {
+        drawLobe(-68, 0, -1, pal.lobe, pal.stroke);
+        drawLobe(68, 0, 1, pal.lobe, pal.stroke);
+        drawStickLegs(-68, 86, pal.stroke);
+        drawStickLegs(68, 86, pal.stroke);
+
+        ctx.strokeStyle = pal.stroke;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-88, -10); ctx.lineTo(-65, 2);
+        ctx.moveTo(-48, -10); ctx.lineTo(-65, 2);
+        ctx.arc(-68, 22, 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(68, -4, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.moveTo(56, 26); ctx.quadraticCurveTo(68, 16, 80, 26);
+        ctx.stroke();
+
+      } else if (index === 1) {
+        drawLobe(-66, 0, -1, pal.lobe, pal.stroke);
+        drawLobe(66, 0, 1, pal.lobe, pal.stroke);
+
+        ctx.strokeStyle = pal.stroke;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        [-1, 1].forEach(dir => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 20, -45);
+          ctx.quadraticCurveTo(dir * 55, -20, dir * 75, 25);
+          ctx.moveTo(dir * 52, -18);
+          ctx.lineTo(dir * 82, -28);
+          ctx.moveTo(dir * 62, 5);
+          ctx.lineTo(dir * 45, 48);
+          ctx.stroke();
+        });
+
+      } else if (index === 2) {
+        drawLobe(-68, 0, -1, pal.lobe, pal.stroke);
+        drawLobe(68, 0, 1, pal.lobe, pal.stroke);
+        drawStickLegs(-68, 86, pal.stroke);
+        drawStickLegs(68, 86, pal.stroke);
+
+        ctx.strokeStyle = pal.stroke;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        [-68, 68].forEach(lx => {
+          ctx.beginPath();
+          ctx.arc(lx - 15, -4, 9, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(lx + 15, -4, 9, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(lx - 7, 18);
+          ctx.lineTo(lx + 7, 18);
+          ctx.stroke();
+        });
+
+      } else {
+        drawLobe(-60, 0, -1, pal.lobe, pal.stroke);
+        drawLobe(60, 0, 1, pal.lobe, pal.stroke);
+        drawStickLegs(-60, 86, pal.stroke);
+        drawStickLegs(60, 86, pal.stroke);
+
+        ctx.strokeStyle = pal.stroke;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-22, 0); ctx.lineTo(0, -42);
+        ctx.moveTo(22, 0); ctx.lineTo(0, -42);
+        ctx.stroke();
+
+        [-60, 60].forEach(lx => {
+          ctx.fillStyle = pal.stroke;
+          ctx.beginPath();
+          ctx.arc(lx - 14, -8, 6, 0, Math.PI * 2);
+          ctx.arc(lx + 14, -8, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(lx, 10, 13, 0, Math.PI);
+          ctx.stroke();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function drawLobe(cx, cy, dir, fill, stroke) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 5;
+
+      ctx.beginPath();
+      ctx.moveTo(-dir * 32, -75);
+      ctx.bezierCurveTo(dir * 35, -90, dir * 58, -10, dir * 48, 72);
+      ctx.bezierCurveTo(dir * 42, 95, -dir * 28, 92, -dir * 34, 65);
+      ctx.bezierCurveTo(-dir * 40, 15, -dir * 38, -45, -dir * 32, -75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStickLegs(cx, topY, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, topY);
+      ctx.lineTo(cx - 12, topY + 26);
+      ctx.lineTo(cx - 22, topY + 26);
+      ctx.moveTo(cx + 12, topY);
+      ctx.lineTo(cx + 12, topY + 26);
+      ctx.lineTo(cx + 22, topY + 26);
+      ctx.stroke();
+    }
+
+    function drawChallengeEmoji(x, y, t, isInhalePhase, inhaleProgress, isSilentPause) {
+      const r = 68;
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (isSilentPause && !isInhalePhase) {
+        const ringPulse = (t * 1.4) % 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + ringPulse * 38, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - ringPulse) * 0.65})`;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+
+      const scale = isInhalePhase
+        ? 1.0 + Math.sin(inhaleProgress * Math.PI) * 0.2
+        : 1.0 + Math.sin(t * 5) * 0.035;
+      ctx.scale(scale, scale);
+
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+
+      const grad = ctx.createRadialGradient(-18, -22, 10, 0, 0, r);
+      grad.addColorStop(0, '#FEF08A');
+      grad.addColorStop(0.55, '#FACC15');
+      grad.addColorStop(1, '#EAB308');
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#CA8A04';
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      if (isInhalePhase) {
+        ctx.fillStyle = '#422006';
+        ctx.beginPath();
+        ctx.ellipse(-22, -16, 7, 11, 0, 0, Math.PI * 2);
+        ctx.ellipse(22, -16, 7, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 22, 16, 22, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#713F12';
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.beginPath();
+        ctx.arc(-34, 12, 16, 0, Math.PI * 2);
+        ctx.arc(34, 12, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#422006';
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-30, -14); ctx.lineTo(-14, -14);
+        ctx.moveTo(14, -14); ctx.lineTo(30, -14);
+        ctx.moveTo(-22, 16); ctx.lineTo(22, 16);
+        ctx.moveTo(-22, 9); ctx.lineTo(-22, 23);
+        ctx.moveTo(22, 9); ctx.lineTo(22, 23);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawTopTimerHUD(W, t, isInhalePhase) {
+      const remaining = Math.max(0, state.totalDuration - t);
+      const progress = Math.min(1, t / state.totalDuration);
+
+      ctx.save();
+      const pillW = 440;
+      const pillH = 62;
+      const pillX = (W - pillW) / 2;
+      const pillY = 65;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      roundRect(ctx, pillX, pillY, pillW, pillH, 31);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = isInhalePhase ? '#38BDF8' : '#10B981';
+      roundRect(ctx, pillX + 6, pillY + 6, Math.max(20, (pillW - 12) * progress), pillH - 12, 25);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 28px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = isInhalePhase
+        ? `INHALE DEEP...`
+        : `HOLD BREATH • ${remaining.toFixed(1)}s`;
+      ctx.fillText(label, W / 2, pillY + pillH / 2 + 1);
+      ctx.restore();
+    }
+
+    function drawSyncedCaptions(W, H, text) {
+      if (!text) return;
+      ctx.save();
+      ctx.font = '800 44px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const words = text.split(' ');
+      const lines = [];
+      let currentLine = '';
+      words.forEach(word => {
+        const test = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(test).width > W - 180) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = test;
+        }
+      });
+      if (currentLine) lines.push(currentLine);
+
+      const lineHeight = 56;
+      const startY = H - 155 - ((lines.length - 1) * lineHeight) / 2;
+
+      lines.forEach((line, idx) => {
+        const ly = startY + idx * lineHeight;
+        ctx.lineWidth = 11;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(line, W / 2, ly);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(line, W / 2, ly);
+      });
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. SMOOTH LAG-FREE VIDEO + AUDIO EXPORT ENGINE (30 FPS / 60 FPS)
+    // =========================================================================
+    const exportBtn = document.getElementById('export-btn');
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let exportTimerId = null;
+
+    function setExportQuality(mode) {
+      state.exportQuality = mode;
+      const smoothBtn = document.getElementById('quality-smooth-btn');
+      const hdBtn = document.getElementById('quality-hd-btn');
+      const heading = document.getElementById('export-heading');
+
+      if (mode === 'smooth') {
+        smoothBtn.className = 'py-2 px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-left transition';
+        hdBtn.className = 'py-2 px-2.5 rounded-lg bg-slate-900/70 border border-slate-800 text-slate-400 hover:text-slate-200 text-left transition';
+        heading.innerHTML = '<span>🎬</span> 5. Export Video (720×1280 Smooth)';
+        showToast('Smooth Mode (720p • 30 FPS) selected — zero lag!', '⚡');
+      } else {
+        hdBtn.className = 'py-2 px-2.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-300 text-left transition';
+        smoothBtn.className = 'py-2 px-2.5 rounded-lg bg-slate-900/70 border border-slate-800 text-slate-400 hover:text-slate-200 text-left transition';
+        heading.innerHTML = '<span>🎬</span> 5. Export Video (1080×1920 HD)';
+        showToast('Full HD Mode (1080p • 60 FPS) selected', '💎');
+      }
+    }
+
+    exportBtn.addEventListener('click', () => {
+      if (state.isExporting) return;
+      startVideoRecording();
+    });
+
+    function startVideoRecording() {
+      pauseSimulation();
+      state.elapsed = 0;
+      state.isExporting = true;
+      state.isPlaying = true;
+      state.activeTTSIndex = -1;
+      recordedChunks = [];
+
+      const isSmooth = state.exportQuality === 'smooth';
+      const targetFPS = isSmooth ? 30 : 60;
+      const targetW = isSmooth ? 720 : 1080;
+      const targetH = isSmooth ? 1280 : 1920;
+      const videoBitrate = isSmooth ? 3500000 : 7500000;
+
+      // Resize backing canvas resolution for fast, lag-free hardware encoding
+      canvas.width = targetW;
+      canvas.height = targetH;
+      renderFrame(0);
+
+      exportBtn.disabled = true;
+      exportBtn.classList.add('opacity-60');
+      document.getElementById('export-progress-box').classList.remove('hidden');
+      document.getElementById('export-status-msg').textContent = isSmooth
+        ? 'Rendering Smooth 720p (30 FPS) video...'
+        : 'Rendering Full HD 1080p (60 FPS) video...';
+
+      // Capture stream at exact locked FPS
+      const canvasStream = canvas.captureStream(targetFPS);
+      const videoTrack = canvasStream.getVideoTracks()[0];
+      const combinedStream = new MediaStream();
+      if (videoTrack) combinedStream.addTrack(videoTrack);
+
+      ensureAudioGraph();
+      if (state.audioDestNode) {
+        state.audioDestNode.stream.getAudioTracks().forEach(track => combinedStream.addTrack(track));
+      }
+
+      // Prefer hardware-accelerated H.264/MP4 or VP8 (much lighter on CPU than VP9 so playback never stutters)
+      const mimeCandidates = [
+        { mime: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4' },
+        { mime: 'video/mp4', ext: 'mp4' },
+        { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' }
+      ];
+      const chosen = mimeCandidates.find(c => MediaRecorder.isTypeSupported(c.mime)) || { mime: '', ext: 'webm' };
+
+      const options = chosen.mime
+        ? { mimeType: chosen.mime, videoBitsPerSecond: videoBitrate, audioBitsPerSecond: 128000 }
+        : { videoBitsPerSecond: videoBitrate };
+
+      mediaRecorder = new MediaRecorder(combinedStream, options);
+      mediaRecorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        if (exportTimerId) {
+          clearInterval(exportTimerId);
+          exportTimerId = null;
+        }
+
+        const blob = new Blob(recordedChunks, { type: chosen.mime || 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lung-challenge-${isSmooth ? '720p-smooth' : '1080p-hd'}-${Date.now()}.${chosen.ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        // Restore crisp 1080x1920 preview canvas
+        canvas.width = 1080;
+        canvas.height = 1920;
+        state.isExporting = false;
+        state.isPlaying = false;
+        document.getElementById('play-btn-icon').textContent = '▶';
+        document.getElementById('play-btn-text').textContent = 'Play Preview';
+        exportBtn.disabled = false;
+        exportBtn.classList.remove('opacity-60');
+        document.getElementById('export-progress-box').classList.add('hidden');
+        renderFrame(state.elapsed);
+        showToast(`Smooth ${chosen.ext.toUpperCase()} video downloaded!`, '🎉');
+      };
+
+      // Start audio & ambient pad synchronized with t=0
+      startCalmAmbientMusic();
+      if (state.customBgType === 'video') {
+        state.customBgVideoEl.currentTime = 0;
+        state.customBgVideoEl.play().catch(() => {});
+      }
+      if (state.hasUploadedAudio) {
+        audioEl.currentTime = 0;
+        audioEl.play().catch(() => {});
+      }
+
+      mediaRecorder.start(250);
+      const exportStartWallTime = performance.now();
+      const frameIntervalMs = 1000 / targetFPS;
+
+      // Deterministic fixed-interval frame ticker prevents frame bunching & lag spikes
+      exportTimerId = setInterval(() => {
+        if (!state.isExporting) return;
+
+        const wallElapsed = (performance.now() - exportStartWallTime) / 1000;
+        state.elapsed = (state.hasUploadedAudio && !audioEl.paused)
+          ? audioEl.currentTime
+          : wallElapsed;
+
+        if (state.elapsed >= state.totalDuration) {
+          state.elapsed = state.totalDuration;
+          renderFrame(state.elapsed);
+          stopCalmAmbientMusic();
+          if (state.customBgType === 'video') state.customBgVideoEl.pause();
+          if (state.hasUploadedAudio) audioEl.pause();
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          finishVideoRecording();
+          return;
+        }
+
+        const segIdx = state.segments.findIndex(s => state.elapsed >= s.start && state.elapsed < s.end);
+        if (segIdx !== -1 && segIdx !== state.activeTTSIndex) {
+          state.activeTTSIndex = segIdx;
+          const currentSeg = state.segments[segIdx];
+          if (currentSeg.type === 'speech') {
+            speakFallbackSegment(currentSeg.text);
+          }
+        }
+
+        renderFrame(state.elapsed);
+
+        const pct = Math.min(100, Math.round((state.elapsed / state.totalDuration) * 100));
+        document.getElementById('export-percent').textContent = `${pct}%`;
+        document.getElementById('export-progress-bar').style.width = `${pct}%`;
+      }, frameIntervalMs);
+    }
+
+    function finishVideoRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    // =========================================================================
+    // 9. UI FOCUS MODE & HELPERS
+    // =========================================================================
+    document.getElementById('toggle-focus-btn').addEventListener('click', () => {
+      document.getElementById('app-header').classList.add('hidden');
+      document.getElementById('control-panel').classList.add('hidden');
+      document.getElementById('playback-bar').classList.add('hidden');
+      document.getElementById('restore-ui-btn').classList.remove('hidden');
+    });
+
+    document.getElementById('restore-ui-btn').addEventListener('click', () => {
+      document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('control-panel').classList.remove('hidden');
+      document.getElementById('playback-bar').classList.remove('hidden');
+      document.getElementById('restore-ui-btn').classList.add('hidden');
+    });
+
+    function showToast(msg, icon = '✅') {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      setTimeout(() => box.classList.add('opacity-0', 'translate-y-2'), 3000);
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function easeInOutSine(x) {
+      return -(Math.cos(Math.PI * x) - 1) / 2;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Boot Application
+    window.addEventListener('load', () => {
+      syncInputsFromState();
+      rebuildTimelineFromScript();
+      renderFrame(0);
+    });
+  </script>
+</body>
+</html>
