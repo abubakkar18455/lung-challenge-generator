@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abubakkar18455.github.io/lung-challenge-generator/sitemap.xml
